@@ -595,6 +595,7 @@ body.band-click-mode{overflow:hidden}
 .setlist-preview-vocal{margin-top:8px;color:#ffd84d;font-size:clamp(19px,3vw,30px);line-height:1.15;font-weight:800;overflow-wrap:anywhere}.setlist-preview-saxophone{margin-top:5px;color:#b9c7d7;font-size:clamp(13px,1.8vw,17px);line-height:1.2;font-weight:700}
 .setlist-preview-empty{padding:28px 0;color:#a8b3c2;font-size:24px;font-weight:700}
 @media(max-width:600px){.setlist-preview{padding-left:14px;padding-right:14px}.setlist-preview-header{gap:8px;padding-bottom:10px}.setlist-preview-name{font-size:clamp(22px,6vw,32px)}.setlist-preview-close{min-height:44px;padding:0 11px;font-size:12px}.setlist-preview-item{padding:14px 0;column-gap:10px}.setlist-preview-song-title{font-size:clamp(32px,8vw,48px)}.setlist-preview-vocal{font-size:clamp(18px,4.5vw,23px)}.setlist-preview-saxophone{font-size:13px}.setlist-preview-tempo{font-size:clamp(25px,7vw,40px)}.setlist-preview-tempo span{font-size:10px}}
+.notification-recipient{margin:8px 0}.notification-recipient input[type=email]{margin:8px 0}.waitlist-row.mail-focus{outline:2px solid var(--v2);outline-offset:-2px;border-radius:10px;background:#1a2344}
 </style>
 </head>
 <body>
@@ -712,6 +713,7 @@ body.band-click-mode{overflow:hidden}
 <div class="modal" id="userManagerModal"><div class="modal-box" style="width:680px"><h2>Administracja</h2>
 <div id="adminMenu" class="admin-panel-menu">
   <button onclick="showAdminUsers()">Użytkownicy</button>
+  <button onclick="showAdminNotifications()">Powiadomienia e-mail</button>
   <button onclick="adminExportBackup()">Zrób kopię</button>
   <button onclick="adminImportBackup()">Przywróć kopię</button>
 </div>
@@ -727,6 +729,13 @@ body.band-click-mode{overflow:hidden}
   <div id="profilesManager"></div>
   <div class="modal-actions"><button class="top-btn" onclick="showAdminMenu()">Wróć</button></div>
 </div>
+
+<div id="adminNotificationsPanel" style="display:none">
+  <p class="admin-help">Wpisz adresy członków zespołu, którzy mają otrzymywać wiadomość po dodaniu utworu do Poczekalni. Adresy są widoczne wyłącznie dla administratora. Konta gości, nieaktywne i wygasłe nie otrzymują powiadomień.</p>
+  <div id="notificationRecipientList"></div>
+  <p class="admin-help" id="notificationRecipientStatus" role="status" aria-live="polite"></p>
+  <div class="modal-actions"><button class="top-btn" onclick="showAdminMenu()">Wróć</button><button id="saveNotificationRecipientsBtn" class="add-btn" style="padding:0 18px" onclick="saveNotificationRecipients()" disabled>Zapisz adresy</button></div>
+</div>
 <div class="modal-actions"><button class="top-btn" onclick="userManagerModal.classList.remove('open')">Zamknij</button></div></div></div>
 <div id="miniVideo"><div class="yt-head"><div><div class="yt-title" id="ytModalTitle">YouTube</div><div class="yt-sub" id="ytModalArtist">Pozorantsi</div></div><div style="display:flex;gap:8px"><a id="ytFallbackLinkTop" class="yt-link" target="_blank">Nowa karta</a><button class="yt-close" onclick="toggleMiniVideo(false)">Zamknij</button></div></div><div style="position:relative"><div id="youtubePlayer"></div><button id="safeYoutubeCloseBtn" onclick="toggleMiniVideo(false)">Zamknij YouTube</button><div id="ytFallback" style="display:none;position:absolute;inset:0;background:#000000db;color:white;padding:18px;text-align:center;font-size:14px;align-items:center;justify-content:center;flex-direction:column;gap:12px;border-radius:12px"><div>YouTube zablokował osadzony player.</div><a id="ytFallbackLink" target="_blank" style="color:#a778ff;font-weight:800">Otwórz w YouTube</a></div></div></div>
 <div class="modal" id="songModal"><div class="modal-box"><h2 id="modalTitle">Dodaj utwór</h2><label>Link YouTube</label><input id="ytUrl" placeholder="Wklej link z YouTube..."><div class="modal-actions" style="justify-content:flex-start;margin-top:0;margin-bottom:8px"><button class="top-btn" onclick="analyzeLink()">Pobierz tytuł z YouTube</button></div><div class="form-grid"><div><label>Wykonawca</label><input id="artistInput"></div><div><label>Tytuł</label><input id="titleInput"></div><div><label>BPM</label><input id="bpmInput" type="number"></div><div><label>Tonacja oryginalna</label><input id="keyInput" placeholder="np. Fm"></div><div><label>Tonacja Pozorantsi</label><input id="bandKeyInput" placeholder="np. Em"></div><div><label>Język utworu</label><select id="languageInput"><option value="INNY">INNY</option><option value="PL">PL</option></select></div><div><label>Wokal 1</label><select id="vocalInput"></select></div><div><label>Wokal 2</label><select id="vocalAltInput"></select></div><div><label>Rodzaj saksofonu</label><select id="saxophoneInput"><option value="">Brak</option><option value="Sopran">Sopran</option><option value="Alt">Alt</option><option value="Tenor">Tenor</option><option value="Baryton">Baryton</option></select></div><div><label>ROLAND</label><input id="rolandInput" type="text" inputmode="text" maxlength="30" size="30" autocomplete="off" placeholder="Do 30 znaków"></div><div><label>KORG</label><input id="korgInput" type="text" inputmode="text" maxlength="30" size="30" autocomplete="off" placeholder="Do 30 znaków"></div></div><label>Status</label><select id="statusInput"></select><label>Notatki</label><textarea id="notesInput" rows="3"></textarea><div class="modal-actions"><button class="top-btn" onclick="closeModal()">Anuluj</button><button id="saveSongBtn" class="add-btn" style="padding:0 20px" onclick="saveSong()">Zapisz</button></div></div></div>
@@ -738,6 +747,8 @@ firebase.initializeApp(firebaseConfig);const auth=firebase.auth(),db=firebase.fi
 const ADMIN_UID='ibXYNXnkluZFX4W0hddFoZ3TGa42';
 
 const STATUS=['🔥 Hit koncertowy','🟢 Gotowy','🟡 W przygotowaniu','⚫ Archiwalny'];const KEYS=['C','Cm','D','Dm','Eb','Em','E','F','Fm','F#','G','Gm','Ab','Am','A','Bb','Bm','B'];
+let notificationTargetId=new URLSearchParams(location.search).get('song')||'',notificationFocusSongId='',notificationSettingsLoaded=false,notificationPanelRevision=0;
+if(!/^[A-Za-z0-9_-]{1,128}$/.test(notificationTargetId))notificationTargetId='';
 let songs=[],vocalNames=[],inactiveVocalNames=[],appUsers=[],setlists=[],profiles=[],selectedId=null,currentSong=null,activeLetter='',activeStatus='Wszystkie',activeVocal='Wszyscy',editingId=null,userName='',isAdmin=false,authUser=null,currentProfile=null,currentRole='none',firebaseStarted=false,player=null,progressTimer=null,profileUnsubscribe=null;
 const ROLE_LABELS={admin:'ADMIN',member:'CZŁONEK ZESPOŁU',vocalist:'WOKAL',guest:'GOŚĆ'};
 const VALID_ROLES=['member','vocalist','guest'];
@@ -877,7 +888,8 @@ function listenFullFirebase(){
    songs=snap.docs.map(d=>({id:d.id,...d.data()}));if(!selectedId&&songs.length)selectedId=songs[0].id;
    refreshVocalSelects();renderSidebar();render();renderDetails();setTimeout(prewarmPlayer,700);
    renderBandClickControls();
-   if(window.waitlistModal&&waitlistModal.classList.contains('open'))renderWaitlist()
+   if(window.waitlistModal&&waitlistModal.classList.contains('open'))renderWaitlist();
+   openNotificationSong(snap.metadata.fromCache)
  },e=>{syncStatus.textContent='Błąd Firebase';console.error(e)});
  db.collection('setlists').onSnapshot(snap=>{const ms=v=>v&&typeof v.toDate==='function'?v.toDate().getTime():v instanceof Date?v.getTime():typeof v==='number'?v:0;setlists=snap.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>ms(b.updatedAt||b.createdAt)-ms(a.updatedAt||a.createdAt));renderSetlists();renderBandClickControls()},e=>{syncStatus.textContent='Błąd setlist';console.error(e)})
 }
@@ -927,13 +939,62 @@ async function toggleProfileActive(uid){if(!isAdmin||uid===ADMIN_UID)return;cons
 
 
 function showAdminMenu(){
+ notificationPanelRevision++;
  if(window.adminMenu)adminMenu.style.display='grid';
  if(window.adminUsersPanel)adminUsersPanel.style.display='none';
+ document.getElementById('adminNotificationsPanel').style.display='none';
 }
 function showAdminUsers(){
+ notificationPanelRevision++;
+ document.getElementById('adminNotificationsPanel').style.display='none';
  if(window.adminMenu)adminMenu.style.display='none';
  if(window.adminUsersPanel)adminUsersPanel.style.display='block';
  toggleGuestProfileFields();renderUserManager();
+}
+async function showAdminNotifications(){
+  if(!isAdmin)return;
+  const revision=++notificationPanelRevision;
+  adminMenu.style.display='none';adminUsersPanel.style.display='none';
+  document.getElementById('adminNotificationsPanel').style.display='block';
+  const list=document.getElementById('notificationRecipientList'),status=document.getElementById('notificationRecipientStatus'),button=document.getElementById('saveNotificationRecipientsBtn');
+  notificationSettingsLoaded=false;button.disabled=true;list.replaceChildren();status.textContent='Wczytywanie…';
+  try{
+    const [profileSnap,recipientSnap]=await Promise.all([db.collection('profiles').get(),db.collection('notificationRecipients').get()]);
+    if(revision!==notificationPanelRevision||!isAdmin)return;
+    const saved=new Map(recipientSnap.docs.map(d=>[d.id,d.data()]));
+    const users=profileSnap.docs.map(d=>({uid:d.id,...d.data()})).filter(p=>['admin','member','vocalist'].includes(p.role)).sort((a,b)=>String(a.displayName||'').localeCompare(String(b.displayName||''),'pl'));
+    for(const p of users){
+      const existing=saved.get(p.uid)||{},card=document.createElement('div');card.className='profile-card notification-recipient';card.dataset.uid=p.uid;
+      const name=document.createElement('b');name.textContent=p.displayName||'Bez imienia';card.append(name);
+      const meta=document.createElement('div');meta.className='profile-meta';meta.textContent=(ROLE_LABELS[p.role]||p.role)+' · '+(p.active===true&&!profileExpired(p)?'aktywne':'nieaktywne / wygasłe');card.append(meta);
+      const email=document.createElement('input');email.type='email';email.maxLength=254;email.placeholder='Adres e-mail do powiadomień';email.setAttribute('aria-label','Adres e-mail: '+name.textContent);email.value=String(existing.email||'');email.autocomplete='off';card.append(email);
+      const label=document.createElement('label');label.className='profile-active';
+      const check=document.createElement('input');check.type='checkbox';check.checked=existing.enabled===true;label.append(check,document.createTextNode(' Otrzymuj powiadomienia'));card.append(label);
+      card.dataset.originalEmail=email.value;card.dataset.originalEnabled=String(check.checked);list.append(card);
+    }
+    notificationSettingsLoaded=true;button.disabled=!users.length;
+    status.textContent=users.length?'':'Brak profili zespołu.';
+  }catch(e){if(revision===notificationPanelRevision){status.textContent='Nie można odczytać ustawień powiadomień. Sprawdź połączenie oraz reguły Firestore.';console.error('Notification settings',e)}}
+}
+async function saveNotificationRecipients(){
+  if(!isAdmin||!notificationSettingsLoaded)return;
+  const revision=notificationPanelRevision,button=document.getElementById('saveNotificationRecipientsBtn'),status=document.getElementById('notificationRecipientStatus');
+  if(button.disabled)return;
+  const rows=[...document.querySelectorAll('#notificationRecipientList .notification-recipient')],changes=[];
+  for(const row of rows){
+    const input=row.querySelector('input[type=email]'),email=input.value.trim(),enabled=row.querySelector('input[type=checkbox]').checked;
+    if((enabled&&!email)||(email&&(!input.checkValidity()||!/^[^\s@,;]+@[^\s@,;]+\.[^\s@,;]+$/.test(email)))){status.textContent='Wpisz poprawny adres e-mail przy zaznaczonym użytkowniku.';input.focus();return}
+    if(email!==row.dataset.originalEmail||String(enabled)!==row.dataset.originalEnabled)changes.push({row,email,enabled});
+  }
+  if(!changes.length){status.textContent='Brak zmian.';return}
+  button.disabled=true;status.textContent='Zapisywanie…';
+  try{
+    const batch=db.batch();
+    for(const c of changes)batch.set(db.collection('notificationRecipients').doc(c.row.dataset.uid),{email:c.email,enabled:c.enabled,updatedAt:firebase.firestore.FieldValue.serverTimestamp()});
+    await batch.commit();
+    if(revision===notificationPanelRevision){for(const c of changes){c.row.dataset.originalEmail=c.email;c.row.dataset.originalEnabled=String(c.enabled)}status.textContent='Adresy zostały zapisane.'}
+  }catch(e){if(revision===notificationPanelRevision){status.textContent='Nie udało się zapisać ustawień. Spróbuj ponownie.';console.error('Notification settings save',e)}}
+  finally{if(revision===notificationPanelRevision)button.disabled=false}
 }
 function adminExportBackup(){
  if(!isAdmin)return alert('Tylko Marek / administrator.');
@@ -1454,6 +1515,7 @@ async function saveSong(){
  if(!artistInput.value.trim()||!titleInput.value.trim()||(linkChanged&&!id)){
    alert('Uzupełnij wykonawcę i tytuł oraz poprawny link YouTube (jeśli go zmieniasz).');return
  }
+ if(!editingId&&songModal.dataset.waitlist==='1'&&(artistInput.value.trim().length>300||titleInput.value.trim().length>300))return alert('Wykonawca i tytuł mogą zawierać maksymalnie 300 znaków.');
  const duplicate=linkChanged?songs.find(s=>s.ytId===id&&s.id!==editingId):null;
  if(duplicate&&!confirm(`Ten film jest już zapisany jako „${duplicate.artist} — ${duplicate.title}”. Zapisać mimo to?`))return;
  const editingWaitlist=songModal.dataset.editingWaitlist==='1';
@@ -1483,7 +1545,17 @@ async function saveSong(){
      }
    }else{
      obj.addedBy=userName;obj.addedUid=authUser.uid;obj.createdAt=firebase.firestore.FieldValue.serverTimestamp();
-     const ref=await db.collection('songs').add(obj);selectedId=ref.id
+     if(obj.status==='⏳ Poczekalnia'){
+       const ref=db.collection('songs').doc(),batch=db.batch();
+       batch.set(ref,obj);
+       batch.set(db.collection('waitlistMailQueue').doc(ref.id),{
+         state:'pending',authorUid:authUser.uid,authorName:obj.addedBy,artist:obj.artist,title:obj.title,ytId:obj.ytId,
+         createdAt:firebase.firestore.FieldValue.serverTimestamp()
+       });
+       await batch.commit();selectedId=ref.id;
+     }else{
+       const ref=await db.collection('songs').add(obj);selectedId=ref.id;
+     }
    }
    closeModal()
  }catch(error){
@@ -1735,6 +1807,21 @@ async function fixJulyWaitlistAuthors(){
    for(const s of items){s.addedBy='Łukasz';s.updatedBy='Łukasz'}renderWaitlist();alert(`Gotowe. Ustawiono „Dodano przez” i „ostatnio edytował” na Łukasz przy ${items.length} propozycjach z lipca 2026.`)
  }catch(error){console.error('July waitlist author fix',error);alert('Nie udało się zapisać korekty. Operacja nie została wykonana.')}finally{if(button)button.disabled=false;renderWaitlist()}
 }
+function openNotificationSong(fromCache){
+  if(!notificationTargetId)return;
+  const id=notificationTargetId,s=songs.find(x=>x.id===id&&!x.pendingDelete);
+  if(!s){if(!fromCache){notificationTargetId='';alert('Utwór z powiadomienia nie jest już dostępny.')}return}
+  notificationTargetId='';
+  if(String(s.status||'').includes('Poczekalnia')){
+    if(!canUseWaitlist()){alert('Poczekalnia jest dostępna po zalogowaniu kontem zespołu.');return}
+    notificationFocusSongId=id;
+    waitUserFilter.value='';waitLanguageFilter.value='';waitBpmSort.value='';waitDateSort.value='new';
+    openWaitlistModal();
+    requestAnimationFrame(()=>document.getElementById('waitlist-song-'+id)?.scrollIntoView({block:'center',behavior:'smooth'}));
+  }else{
+    selectSong(id);if(!app.classList.contains('right-open')&&isMobileView())toggleRight();
+  }
+}
 function openWaitlistModal(){if(!canUseWaitlist())return alert('Poczekalnia nie jest dostępna dla tej roli.');waitlistModal.classList.add('open');renderWaitlist()}
 function renderWaitlist(){
  let items=songs.filter(s=>!s.pendingDelete&&String(s.status||'').includes('Poczekalnia'));
@@ -1768,7 +1855,7 @@ function renderWaitlist(){
    items.sort((a,b)=>String(b.date||'').localeCompare(String(a.date||'')));
  }
 
- waitlistList.innerHTML=items.map(s=>`<div class="waitlist-row">
+ waitlistList.innerHTML=items.map(s=>`<div id="waitlist-song-${esc(s.id)}" class="waitlist-row${notificationFocusSongId===s.id?' mail-focus':''}">
    <button class="play" onclick="playSong('${s.id}')">▶</button>
    <div><div class="title">${esc(s.title)}</div><div class="artist">${esc(s.artist)}</div><div class="small-note">Dodano: ${esc(s.addedBy||'Nieznany')} / ${fmtDate(s.date)} ${s.language==='PL'?' / 🇵🇱 PL':''} ${s.notes?' — '+esc(s.notes):''}</div><div class="edit-note">ostatnio edytował: ${esc(s.updatedBy||s.addedBy||"-")}</div></div>
    <div class="metric"><div class="metric-main">${esc(s.bpm||'-')}</div><div class="metric-sub">BPM</div></div>
